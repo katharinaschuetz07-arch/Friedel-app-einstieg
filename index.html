@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Friedels Tages-App</title>
+<style>
+  :root{
+    --blau:#1e3a8a; --blau2:#3b5bd9; --gelb:#fbbf24; --gruen:#047857;
+    --rot:#b91c1c; --sand:#faf3e0; --tinte:#1f2937; --hell:#fefaf0;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:Georgia,'Times New Roman',serif;
+    background:var(--sand); color:var(--tinte);
+    font-size:26px; line-height:1.5;
+  }
+  /* ====== Deckblatt ====== */
+  #deck{
+    position:fixed; inset:0; z-index:50; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center;
+    background:linear-gradient(160deg,#1e3a8a 0%,#27479e 55%,#3b5bd9 100%);
+    color:#fff; padding:24px; cursor:pointer;
+  }
+  #deck .herz{font-size:96px; line-height:1;}
+  #deck h1{font-size:72px; margin:24px 0 8px; letter-spacing:1px;}
+  #deck h2{font-size:34px; font-weight:normal; margin:0 0 40px; color:#dbeafe;}
+  #deck .start{
+    background:var(--gelb); color:#3a2a00; font-size:34px; font-weight:bold;
+    border:none; border-radius:18px; padding:26px 60px; cursor:pointer;
+    box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  #deck .tipp{margin-top:28px; font-size:24px; color:#cfe0ff;}
+  /* ====== Kopf ====== */
+  #kopf{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--blau); color:#fff; padding:14px 20px; position:sticky; top:0; z-index:10;
+  }
+  #kopf .titel{font-size:30px; font-weight:bold;}
+  #kopf .knopfreihe{display:flex; gap:12px;}
+  .kknopf{
+    background:#ffffff22; color:#fff; border:2px solid #ffffff55;
+    border-radius:14px; font-size:24px; padding:10px 18px; cursor:pointer; font-family:inherit;
+  }
+  .kknopf:active{background:#ffffff44;}
+  /* ====== Menü ====== */
+  .ansicht{display:none; padding:20px; max-width:1000px; margin:0 auto; padding-bottom:120px;}
+  .ansicht.aktiv{display:block;}
+  #menugrid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; margin-top:10px;}
+  .kachel{
+    border-radius:22px; padding:24px 20px; min-height:170px;
+    display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
+    border:3px solid rgba(0,0,0,.08); cursor:pointer; color:#fff; text-align:left; font-family:inherit;
+  }
+  .kachel:active{transform:scale(.98);}
+  .kachel .emo{font-size:50px; line-height:1;}
+  .kachel .emo svg{display:block; width:58px; height:58px;}
+  .kachel .name{font-size:29px; font-weight:bold; margin-top:10px;}
+  .kachel .unter{font-size:21px; margin-top:6px; opacity:.92;}
+  .k1{background:linear-gradient(150deg,#f59e0b,#fbbf24);}
+  .k2{background:linear-gradient(150deg,#047857,#10b981);}
+  .k3{background:linear-gradient(150deg,#1d4ed8,#3b82f6);}
+  .k4{background:linear-gradient(150deg,#be185d,#ec4899);}
+  .k5{background:linear-gradient(150deg,#b45309,#f59e0b);}
+  .k6{background:linear-gradient(150deg,#6d28d9,#8b5cf6);}
+  .k7{background:linear-gradient(150deg,#0f766e,#14b8a6);}
+  .k8{background:linear-gradient(150deg,#b91c1c,#ef4444);}
+  /* ====== Karten & Texte ====== */
+  .karte{
+    background:#fff; border-radius:22px; padding:34px 32px; margin:18px 0;
+    box-shadow:0 4px 14px rgba(30,58,138,.10); border:2px solid #e7e0cc;
+  }
+  .karte .kicker{font-size:24px; letter-spacing:2px; color:#8a7a4e; text-transform:uppercase;}
+  .karte h2{font-size:40px; margin:8px 0 18px; color:var(--blau);}
+  .karte p{font-size:30px; margin:0 0 16px;}
+  .gross p{font-size:36px;}
+  .zentriert{text-align:center;}
+  .weiter{
+    display:block; width:100%; background:var(--blau); color:#fff; border:none;
+    font-size:32px; font-family:inherit; border-radius:18px; padding:24px; margin-top:10px; cursor:pointer;
+  }
+  .weiter.gruen{background:var(--gruen);}
+  .zurueck{
+    display:block; width:100%; background:#e5e7eb; color:#374151; border:none;
+    font-size:28px; font-family:inherit; border-radius:18px; padding:20px; margin-top:14px; cursor:pointer;
+  }
+  .knopfzeile{display:flex; gap:12px; margin-top:14px;}
+  .knopfzeile > *{flex:1; margin-top:0;}
+  /* ====== Quiz ====== */
+  .fragekasten{background:#fff; border-radius:22px; padding:22px; border:3px solid var(--blau); margin-top:16px;}
+  .fragekasten .nr{font-size:22px; color:#8a7a4e;}
+  .fragekasten .frage{font-size:33px; font-weight:bold; color:var(--blau); margin:10px 0 20px;}
+  .antwort, .eknopf{
+    display:block; width:100%; text-align:left; background:var(--hell);
+    border:3px solid #d6cba8; border-radius:16px; font-size:28px; font-family:inherit;
+    padding:16px 20px; margin:12px 0; cursor:pointer; color:var(--tinte);
+  }
+  .antwort:active, .eknopf:active{background:#eef2ff;}
+  .eknos{display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin:18px 0;}
+  .eknos .eknopf{font-size:24px; padding:14px 12px; margin:0;}
+  .eknopf.drauf{background:#d1fae5; border-color:var(--gruen); color:var(--gruen); font-weight:bold;}
+  .antwort.richtig{background:#d1fae5; border-color:var(--gruen); color:var(--gruen); font-weight:bold;}
+  .antwort.falsch{background:#fee2e2; border-color:var(--rot); color:var(--rot);}
+  .still{font-size:20px; color:#8a7a4e;}
+  .ergebnis{font-size:34px; font-weight:bold; margin-top:20px; text-align:center;}
+  .lob{font-size:40px; text-align:center; margin-top:8px;}
+  .punkte{font-size:28px; color:#8a7a4e; text-align:center;}
+  /* ====== Dialoge ====== */
+  .dialoghinter{
+    position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:60;
+    display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .dialog{
+    background:var(--hell); border-radius:24px; padding:34px; max-width:640px; width:100%;
+    text-align:center; border:3px solid var(--gelb);
+  }
+  .dialog h3{font-size:36px; color:var(--blau); margin:0 0 24px;}
+  .dialog p{font-size:28px; margin:0 0 26px;}
+  .dialog .stimmbtn{
+    display:block; width:100%; font-size:32px; padding:22px; margin:12px 0;
+    border-radius:16px; border:3px solid var(--blau); background:#fff; color:var(--blau);
+    cursor:pointer; font-family:inherit;
+  }
+  .dialog .stimmbtn.gewaehlt{background:var(--blau); color:#fff; font-weight:bold;}
+  .dialog .zu{background:#e5e7eb; color:#374151; border:none;}
+  /* ====== ARC-Knopf ====== */
+  #arcknopf{
+    background:none; border:none; color:#fde68a; font-size:34px;
+    cursor:pointer; display:none; font-family:inherit;
+    padding:0 0 0 14px; vertical-align:middle;
+  }
+  /* ====== Bändel ====== */
+  #baendel{
+    position:fixed; left:0; right:0; bottom:0; background:var(--blau); color:#fde68a;
+    text-align:center; padding:6px 10px; font-size:16px; letter-spacing:2px;
+    cursor:pointer; z-index:40; border-top:2px solid var(--gelb);
+  }
+</style>
+</head>
+<body>
+
+<!-- Deckblatt -->
+<div id="deck">
+  <div class="herz" style="width:220px; height:150px;">
+  <svg viewBox="0 0 220 150" width="220" height="150" aria-hidden="true">
+    <g stroke="#f59e0b" stroke-width="6" stroke-linecap="round">
+      <line x1="70" y1="6"  x2="70"  y2="22"/>
+      <line x1="18" y1="70" x2="2"   y2="70"/>
+      <line x1="30" y1="30" x2="42"  y2="42"/>
+      <line x1="110" y1="30" x2="98" y2="42"/>
+      <line x1="122" y1="70" x2="106" y2="70"/>
+      <line x1="32" y1="112" x2="44" y2="100"/>
+      <line x1="108" y1="112" x2="96" y2="100"/>
+    </g>
+    <circle cx="70" cy="70" r="33" fill="#fbbf24" stroke="#f59e0b" stroke-width="6"/>
+    <g fill="#ffffff">
+      <ellipse cx="150" cy="40" rx="34" ry="17"/>
+      <ellipse cx="122" cy="50" rx="20" ry="12"/>
+      <ellipse cx="180" cy="52" rx="19" ry="11"/>
+      <ellipse cx="162" cy="108" rx="27" ry="13" opacity=".85"/>
+    </g>
+  </svg>
+  </div>
+  <h1>Friedels Tages-App</h1>
+  <h2>Mein Tagesbegleiter</h2>
+  <button class="start" id="startknopf">Anfangen</button>
+  <div class="tipp">Einfach antippen. Alles wird langsam und deutlich vorgelesen.</div>
+</div>
+
+<!-- Kopf -->
+<div id="kopf" style="display:none">
+  <div class="titel" style="cursor:pointer;" onclick="zuStart()">Friedels Tages-App<button id="arcknopf" title="ARC(E)ANA">👑</button></div>
+  <div class="knopfreihe">
+    <button class="kknopf" id="vorleseknopf">🔊 Vorlesen: ein</button>
+    <button class="kknopf" id="stimmeknopf">🎙 Stimme</button>
+    <button class="kknopf" id="menueknopf">🏠 Menü</button>
+  </div>
+</div>
+
+<!-- Menü -->
+<div class="ansicht aktiv" id="menue">
+  <div id="menugrid">
+    <button class="kachel k1" data-ziel="grusz">
+      <span class="emo"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" fill="none"><circle cx="50" cy="50" r="19"/><line x1="50" y1="13" x2="50" y2="23"/><line x1="50" y1="77" x2="50" y2="87"/><line x1="13" y1="50" x2="23" y2="50"/><line x1="77" y1="50" x2="87" y2="50"/><line x1="24" y1="24" x2="31" y2="31"/><line x1="69" y1="31" x2="76" y2="24"/><line x1="24" y1="76" x2="31" y2="69"/><line x1="69" y1="69" x2="76" y2="76"/></g></svg></span><span class="name">Mein Gruß</span>
+      <span class="unter">Wie spät ist es? Ein guter Start.</span>
+    </button>
+    <button class="kachel k5" data-ziel="tag">
+      <span class="emo"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" fill="none"><circle cx="50" cy="54" r="28"/><line x1="50" y1="16" x2="50" y2="23"/><line x1="50" y1="34" x2="50" y2="54"/><line x1="50" y1="54" x2="65" y2="60"/><circle cx="50" cy="54" r="3" fill="#ffffff"/></g></svg></span><span class="name">Mein Tag</span>
+      <span class="unter">Frühstück, Mittag, Kaffee und Abendbrot.</span>
+    </button>
+    <button class="kachel k7" data-ziel="rezepte">
+      <span class="emo"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="26" y="52" width="48" height="26" rx="7"/><line x1="13" y1="60" x2="26" y2="60"/><line x1="74" y1="60" x2="87" y2="60"/><ellipse cx="50" cy="50" rx="20" ry="7"/><circle cx="50" cy="40" r="4"/><path d="M41 33 q5 -7 0 -14"/><path d="M60 35 q-5 -7 0 -14"/></g></svg></span><span class="name">Einfache Rezepte</span>
+      <span class="unter">Kartoffelpuffer, Milchreis und mehr.</span>
+    </button>
+    <button class="kachel k3" data-ziel="quiz">
+      <span class="emo"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="21" y="24" width="58" height="42" rx="11"/><path d="M45 66 L38 82 L56 66"/><path d="M42 38 q0 -8 8 -8 q8 0 8 7 q0 6 -7 8 v6"/><circle cx="50" cy="59" r="3" fill="#ffffff"/></g></svg></span><span class="name">Quiz</span>
+      <span class="unter">Fünf Fragen aus deinem Leben.</span>
+    </button>
+    <button class="kachel k6" data-ziel="erinnerungen">
+      <span class="emo"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="50" cy="58" r="24"/><rect x="46" y="27" width="8" height="9" rx="2"/><circle cx="50" cy="21" r="5"/><line x1="50" y1="58" x2="50" y2="45"/><line x1="50" y1="58" x2="61" y2="63"/><circle cx="50" cy="58" r="3" fill="#ffffff"/></g></svg></span><span class="name">Erinnerungen</span>
+      <span class="unter">Weißt du noch? Dein Leben.</span>
+    </button>
+    <button class="kachel k4" data-ziel="gedanken">
+      <span class="emo"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="23" y="40" width="54" height="38" rx="6"/><path d="M26 45 L50 62 L74 45"/><path d="M76 16 c-3 -5 -11 -4 -11 2 c0 5 11 10 11 10 c0 0 11 -5 11 -10 c0 -6 -8 -7 -11 -2"/></g></svg></span><span class="name">Gute Gedanken</span>
+      <span class="unter">Ein guter Gedanke für heute.</span>
+    </button>
+    <button class="kachel k8" data-ziel="skipbo">
+      <span class="emo"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="28" y="20" width="34" height="48" rx="5" transform="rotate(-8 45 44)"/><rect x="42" y="28" width="34" height="48" rx="5" transform="rotate(6 59 52)"/><path d="M59 46 c-2 -4 -9 -4 -9 1 c0 4 9 8 9 8 c0 0 9 -4 9 -8 c0 -5 -7 -5 -9 -1"/></g></svg></span><span class="name">Skip-Bo-Ecke</span>
+      <span class="unter">Die Regeln, ganz einfach erklärt.</span>
+    </button>
+  </div>
+</div>
+
+<!-- Gruß -->
+<div class="ansicht" id="grusz"></div>
+
+<!-- Mein Tag -->
+<div class="ansicht" id="tag"></div>
+
+<!-- Quiz -->
+<div class="ansicht" id="quiz"></div>
+
+<!-- Erinnerungen -->
+<div class="ansicht" id="erinnerungen"></div>
+
+<!-- Skip-Bo-Ecke -->
+<div class="ansicht" id="skipbo"></div>
+
+<!-- Einfache Rezepte -->
+<div class="ansicht" id="rezepte"></div>
+
+<!-- Gedanken -->
+<div class="ansicht" id="gedanken"></div>
+
+<!-- Bändel -->
+<div id="baendel" style="display:none">arc(e)ana</div>
+
+<script>
+/* =========================================================
+   Friedels Tages-App · Version 3.4
+   Zwei-Stimmen-Vorlesen: Janek (m, Standard) / Anna (f)
+   rate 0.85, pitch 0.95, Segmentpausen, iOS-Geste-Regeln
+   ========================================================= */
+
+/* ---------- Daten ---------- */
+const GEDANKEN = [
+  "Jeder neue Tag ist ein Geschenk. Lass ihn dich gut anfassen.",
+  "Du hast in deinem Leben so viel geschafft. Darauf darfst du stolz sein.",
+  "Ein kleiner Schritt am Tag ist auch ein Weg.",
+  "Stricken beruhigt das Herz. Jede Masche zählt.",
+  "Wer Skip-Bo spielt, hält den Kopf jung. Und wer gewinnt, lacht am besten.",
+  "Es ist nie zu spät, sich über etwas zu freuen. Auch nicht um neunzig.",
+  "Du bist nicht allein. Jemand denkt heute ganz besonders an dich.",
+  "Nach jedem grauen Tag kommt wieder ein heller. Ganz sicher.",
+  "Früh übt sich, wer ein Meister werden will. Du bist längst eine.",
+  "Ein gutes Frühstück ist der Anfang von allem Guten."
+];
+
+/* Tagesplan: Frühstück 6:30 bis 10 Uhr, Mittagszeit 11:30 bis 14 Uhr,
+   Kaffeezeit 14:30 bis 16 Uhr, Abendbrot 17:30 bis 19 Uhr,
+   ab 20 Uhr Schlafenszeit */
+const MITTAG_VORSCHLAEGE = [
+  {gericht:"Heute ist Sonntag. Da darfst du dir etwas besonders Gutes aussuchen.", tipp:"Vielleicht ist noch etwas vom gestrigen Tag da."},
+  {gericht:"Kartoffelpuffer", tipp:"Reibe die Kartoffeln, form kleine Puffer und brate sie schön goldgelb."},
+  {gericht:"Spiegelei mit Spinat", tipp:"Der Spinat darf auch aus der Tiefkühltruhe kommen."},
+  {gericht:"Kartoffelsuppe", tipp:"Schau mal ins Gefrierfach, ob noch eine Portion da ist. Zum Nachtisch kannst du dir Eis oder Apfelmus nehmen."},
+  {gericht:"Milchreis", tipp:"Den kannst du gut selber kochen. Mit Zimt und Zucker schmeckt er am besten. Und ein Spiegelei kann noch dazu."},
+  {gericht:"Wiener Würstchen mit Kartoffelsalat", tipp:"Mal wieder Zeit für ein feines Essen."},
+  {gericht:"Samstag. Such dir etwas aus, das du heute gern magst.", tipp:"Auch Kartoffelpuffer gehen immer."}
+];
+
+const KAFFEE_KRAENZCHEN = {gericht:"Kaffeekränzchen", tipp:"Lade doch heute Tanja ein. Eine Tasse Kaffee oder eine Tasse Tee mit Stollen. Den hast du von Linda bekommen. Schau mal nach."};
+
+const FRUEHSTUECK = {gericht:"Frühstück", tipp:"Koche dir einen schönen Kaffee. Dazu ein Ticker-Ei, ein Toast und eine Weltmeisterstulle mit Butter und Fruchtaufstrich, vielleicht ein bisschen Wurst. Mach es dir gemütlich und frühstücke schön."};
+
+const FRUEH_TIPP = {kicker:"Mein Tipp für dich", tipp:"Es ist noch früh. Schlaf dich noch ein wenig aus. Von sechs bis zehn Uhr ist Frühstückszeit."};
+
+const ABEND_BROT = {gericht:"Abendbrot", tipp:"Zwei Scheiben Weltmeisterbrot mit ein bisschen Wurst."};
+
+const SCHLAF_TROPFEN = {kicker:"Nicht vergessen: Deine Schlaftropfen", tipp:"Nimm deine Hanftropfen, die Kathi für dich gemacht hat. Hast du auch dran gedacht, dir die Zähne zu putzen und dich ein bisschen zu waschen? Nun aber ab ins Bett und gute Nacht, Friedel."};
+
+/* Erinnerungen aus Friedels Leben: Weißt-du-noch-Karten */
+const ERINNERUNGEN = [
+  {frage:"Weißt du noch, wie deine Schwester heißt?", antwort:"Deine Schwester heißt Anita Editha und wohnt in Zirndorf."},
+  {frage:"Weißt du noch, wie dein Vater hieß?", antwort:"Dein Vater hieß Wilhelm Tabbert."},
+  {frage:"Weißt du noch, wie deine Mutter hieß?", antwort:"Deine Mutter hieß Marie-Sophie Tabbert, geborene Kalkbrenner. Als du zur Welt kamst, war sie achtzehn Jahre alt. Du hattest eine sehr junge Mutter."},
+  {frage:"Weißt du noch, wie deine Großeltern väterlicherseits hießen?", antwort:"August Wilhelm Tabbert war Beamter bei der Bahn. Seine Frau hieß Ernestine Tabbert, geborene Lindemann. Sie war auch bei der Bahn in Stellung."},
+  {frage:"Weißt du noch, wie dein Opa Kalkbrenner hieß?", antwort:"Dein Opa hieß Friedrich Kalkbrenner. Er war auf einem Gut angestellt und kümmerte sich um die Bediensteten."},
+  {frage:"Weißt du noch, was deine Oma Hulda auf dem Gut gemacht hat?", antwort:"Hulda Kalkbrenner, geborene Ziebarth, war auf dem Gut Kaltmamsell und bediente die Herrschaften. Sie trug immer eine Schürze und war sehr gut zu dir. Sie war mit Friedrich Kalkbrenner verheiratet."},
+  {frage:"Weißt du noch, wo du geboren wurdest?", antwort:"Du wurdest in Kölzig geboren, im Kreis Arnswalde, in der Neumark. Heute heißt der Ort Kolsk und liegt in Polen."},
+  {frage:"Weißt du noch, wer dir das Stricken beigebracht hat?", antwort:"Das Stricken hast du dir selber beigebracht. Als kleines Kind hast du es gelernt, und heute noch strickst du sehr gerne. Am liebsten Socken."},
+  {frage:"Weißt du noch, wie ihr damals eure Heimat verlassen musstet?", antwort:"Ihr durftet nichts mitnehmen. Von Kölzig seid ihr mit dem Pferdewagen und zu Fuß fort, bis nach Jördensdorf. Das liegt bei Teterow, in Mecklenburg-Vorpommern. Deine Mutter Marie-Sophie war alleine mit drei kleinen Kindern. Du warst damals erst 14 Jahre alt."},
+  {frage:"Weißt du noch, zu welcher Landschaft und Provinz Kölzig gehörte?", antwort:"Kölzig lag in der Neumark, im Kreis Arnswalde. Lange gehörte es zu Brandenburg, zuletzt zur Provinz Pommern. Heute liegt der Ort in Polen."},
+  {frage:"Weißt du noch, wo und wann du geheiratet hast?", antwort:"Du hast am 30. September 1955 in Jördensdorf geheiratet, dort hast du damals gewohnt. Du hast Karl-Heinz Rath geheiratet. Er kam aus Teterow."},
+  {frage:"Weißt du noch, wann euer erster Sohn geboren wurde?", antwort:"Euer erster Sohn wurde im Januar 1956 geboren. Er heißt Volker Karl-Heinz Rath. Heute ist er fast 71 Jahre alt. Das ist immerhin eine ganz schöne Zeit."}
+];
+
+/* Einfache Rezepte */
+const REZEPTE = [
+  {kicker:"Rezept 1", titel:"Kartoffelpuffer", text:"Du brauchst vier Kartoffeln, eine Zwiebel, ein Ei, etwas Mehl und Salz. Reibe die Kartoffeln und die Zwiebel, verrühre alles mit dem Ei und etwas Mehl und salze es. Dann backe kleine Puffer in der Pfanne, bis sie goldgelb sind."},
+  {kicker:"Rezept 2", titel:"Milchreis", text:"Du brauchst Milchreis, Milch, Zucker und Zimt. Koche einen halben Liter Milch auf, rühre den Reis ein und lass ihn eine halbe Stunde bei kleiner Hitze quellen. Mit Zucker und Zimt schmeckt er am besten."},
+  {kicker:"Rezept 3", titel:"Kartoffelsuppe", text:"Du brauchst sieben Kartoffeln, zwei kleine Möhren, ein bisschen Porree, ein bisschen Sellerie, eine Zwiebel und eine Petersilienwurzel, wenn noch eine dabei ist. Und Gemüsebrühe aus dem Bioladen, kein Maggi. Koche die Kartoffeln mit den Zwiebeln weich, zerdrücke alles mit dem Stampfer und gieße Gemüsebrühe dazu, bis es dir flüssig genug ist. Zum Schluss garniere das Ganze mit Petersilie."},
+  {kicker:"Rezept 4", titel:"Spiegelei mit Spinat", text:"Du brauchst zwei Eier, Spinat und Salz. Erwärme den Spinat in der Pfanne, schlage die Eier daneben ein und salze. Fertig ist ein feines Essen."},
+  {kicker:"Rezept 5", titel:"Eierkuchen", text:"Du brauchst drei Eier, ein bisschen Milch und eine Prise Salz. Schlage die Eier mit der Milch. Dann mach ein bisschen Fett in die Pfanne und brate die Eierkuchen ganz dünn. Garnieren kannst du sie mit Marmelade, aber auch mit Schinken und Speck."}
+];
+
+const EINKAUF_AUSWAHL = [
+  "Weltmeisterbrot","Wurst","Käse","Butter","Milch","Buttermilch","Eier","Kaffee",
+  "Kekse","Zucker","Kartoffeln","Zwiebeln","Äpfel","Bananen","Mandarinen",
+  "Apfelmus","Eis","Spinat","Fruchtaufstrich Himbeere","Fruchtaufstrich Erdbeere","Pflaumenmus"
+];
+
+function tagesAbschnitt(jetzt){
+  var min = jetzt.getHours()*60 + jetzt.getMinutes();
+  var tag = jetzt.getDay();
+  var v = MITTAG_VORSCHLAEGE[tag];
+  if(min < 360) return {titel:"Noch früh", text:"Es ist noch früh am Morgen. Ruh dich noch ein wenig aus. Von sechs bis zehn Uhr ist Frühstückszeit."};
+  if((tag === 2 || tag === 5) && min >= 540 && min < 600) return {titel:"Körperpflege", text:"Zwischen neun und zehn Uhr kommt jemand von Prokurant und macht die große Körperpflege. Lass dich gut verwöhnen."};
+  if(min < 540) return {titel:"Frühstückszeit", text:"Es wird Zeit zum Frühstück. Guten Appetit, Friedel! Frühstückszeit ist von sechs bis zehn Uhr."};
+  if(min < 600) return {titel:"Nach dem Frühstück", text:"Hast du schon gefrühstückt? Ich nehme an, du hast schon gefrühstückt. Dann kann der Tag richtig beginnen."};
+  if(min < 690) return {titel:"Mittag vorbereiten", text:"Ab zehn Uhr kannst du das Mittagessen vorbereiten. Mittagszeit ist von halb zwölf bis 14 Uhr."};
+  if(min < 840) return {titel:"Mittagszeit", text:"Hast du schon dein Essen gemacht? Mittagszeit ist von halb zwölf bis 14 Uhr."};
+  if(min < 870) return {titel:"Nach dem Mittag", text:"Die Mittagszeit ist rum. Nach dem Essen darfst du ein wenig ruhen. Um halb drei ist Kaffeezeit."};
+  if(min < 960) return {titel:"Kaffeezeit", text:"Jetzt ist Kaffeezeit. Koch dir eine schöne Tasse Kaffee. Nimm dir ein Stück Kuchen oder einen Keks dazu. Schau mal, ob noch Vorräte da sind."};
+  if(min < 1050) return {titel:"Nachmittag", text:"Der Nachmittag gehört dir. Um halb sechs ist Abendbrotzeit."};
+  if(min < 1140) return {titel:"Abendbrotzeit", text:"Jetzt kannst du das Abendbrot vorbereiten. Zwei Scheiben Weltmeisterbrot mit ein bisschen Wurst oder dem, was noch im Kühlschrank ist. Schau mal nach."};
+  if(min < 1200) return {titel:"Feierabend", text:"Du kannst dir gern eine Serie angucken, zum Beispiel Das Perfekte Dinner. Aber eigentlich ist es besser, ins Bett zu gehen."};
+  return {titel:"Schlafenszeit", text:"Friedel, es wird Zeit, ins Bett zu gehen. Schau nicht mehr so spät Fernsehen, das regt auf. Klapp das Fenster auf und lass frische Luft rein. Schlag dein Bett ein bisschen auf. Ich wünsche dir eine gute Nacht."};
+}
+
+var FR_LISTE = null;  // Ersatzspeicher im Gedächtnis, falls localStorage gesperrt ist (Canvas-Vorschau)
+function einkaufHolen(){
+  // Die Liste gilt für den Einkauf dieser Woche und löscht sich nach 7 Tagen von selbst
+  try{
+    if(FR_LISTE !== null) return FR_LISTE.slice();
+    var raw = JSON.parse(localStorage.getItem("freinkauf") || "null");
+    var liste = [];
+    if(raw && Object.prototype.toString.call(raw) === "[object Array]") liste = raw; // altes Format
+    else if(raw && raw.liste){
+      var alter = (Date.now() - new Date(raw.datum).getTime()) / 86400000;
+      if(isNaN(alter) || alter > 7){
+        try{ localStorage.removeItem("freinkauf"); }catch(e2){}
+        liste = [];
+      } else liste = raw.liste;
+    }
+    FR_LISTE = liste.slice();
+    return liste;
+  }catch(e){
+    // localStorage gesperrt: Liste nur im Gedächtnis führen
+    return FR_LISTE ? FR_LISTE.slice() : [];
+  }
+}
+function einkaufSpeichern(liste){
+  FR_LISTE = liste.slice();
+  try{ localStorage.setItem("freinkauf", JSON.stringify({datum:new Date().toISOString(), liste:liste})); }catch(e){}
+}
+function einkaufUmschalten(wort){
+  var liste = einkaufHolen();
+  var i = liste.indexOf(wort);
+  var drauf;
+  if(i >= 0){ liste.splice(i, 1); drauf = false; }
+  else { liste.push(wort); drauf = true; }
+  einkaufSpeichern(liste);
+  // Knopf umschalten, ohne die ganze Seite neu zu bauen
+  var knoepfe = document.querySelectorAll(".eknopf");
+  for(var k=0;k<knoepfe.length;k++){
+    if(knoepfe[k].getAttribute("data-wort") === wort){
+      knoepfe[k].classList.toggle("drauf", drauf);
+      knoepfe[k].textContent = (drauf ? "✅ " : "▫️ ") + wort;
+    }
+  }
+  einkaufZeigen();
+  stoppeSprache();
+  if(vorlesenAn){
+    var token = ++leseToken;
+    liesSegment(drauf ? wort + " steht auf der Liste." : wort + " ist wieder von der Liste.", token);
+  }
+}
+function einkaufLeeren(){
+  einkaufSpeichern([]);
+  tagAnzeigen();
+}
+function listeDialog(){
+  // Die gespeicherte Liste zum Aufschreiben: wird Satz für Satz vorgelesen
+  var liste = einkaufHolen();
+  var hinter = document.createElement("div");
+  hinter.className = "dialoghinter";
+  hinter.id = "listendialog";
+  var zeilen = "";
+  for(var i=0;i<liste.length;i++){
+    zeilen += '<p>' + (i+1) + '. ' + liste[i] + '</p>';
+  }
+  if(!liste.length) zeilen = '<p>Deine Liste ist noch leer.</p>';
+  hinter.innerHTML =
+    '<div class="dialog" style="max-height:80vh; overflow:auto; text-align:left;">' +
+    '<h3 style="text-align:center;">🛒 Meine Einkaufsliste</h3>' +
+    zeilen +
+    '<button class="stimmbtn zu">Schließen</button>' +
+    '<button class="stimmbtn" style="background:#fee2e2; border-color:var(--rot); color:var(--rot);">Liste löschen</button>' +
+    '</div>';
+  document.body.appendChild(hinter);
+  hinter.querySelector(".zu").addEventListener("click", function(){ hinter.remove(); });
+  hinter.querySelectorAll(".stimmbtn:not(.zu)")[0].addEventListener("click", function(){
+    einkaufSpeichern([]);
+    hinter.remove();
+    tagAnzeigen();
+  });
+  if(vorlesenAn && window.speechSynthesis){
+    stoppeSprache();
+    var token = ++leseToken;
+    var segs = liste.length ? ["Hol dir einen Stift, einen Zettel und schreibe dir auf, was wir brauchen."].concat(liste)
+                           : ["Deine Liste ist noch leer."];
+    ketteSegs = segs; kettePos = 0;
+    liesSegment(ketteSegs[kettePos++], token);
+  }
+}
+function einkaufZeigen(){
+  var kasten = document.getElementById("einkauf_uebersicht");
+  if(!kasten) return;
+  var liste = einkaufHolen();
+  if(!liste.length){
+    kasten.style.display = "none";
+    return;
+  }
+  kasten.style.display = "block";
+  kasten.innerHTML =
+    '<div class="kicker">Meine Einkaufsliste zum Aufschreiben</div>' +
+    '<h2>🛒 Meine Liste</h2>';
+  for(var i=0;i<liste.length;i++){
+    kasten.innerHTML += '<p>' + (i+1) + '. ' + liste[i] + '</p>';
+  }
+  kasten.innerHTML +=
+    '<p>Nimm dir einen Zettel und schreib alles auf. Denk daran, morgen wird eingekauft. Hast du die Liste dir abgeschrieben?</p>' +
+    '<button class="zurueck" onclick="einkaufLeeren()">Liste wieder leeren</button>';
+}
+
+const QUIZ = [
+  {f:"Wie nennt man ein Brötchen in Brandenburg?", a:["Schrippe","Weckle","Semmel"], r:0},
+  {f:"Wie heißt die Landeshauptstadt von Mecklenburg-Vorpommern?", a:["Schwerin","Rostock","Güstrow"], r:0},
+  {f:"Welches Meer liegt an Mecklenburg?", a:["Die Ostsee","Die Nordsee","Das Schwarze Meer"], r:0},
+  {f:"Welches Tier steht im Wappen von Mecklenburg?", a:["Der Stier","Der Adler","Der Löwe"], r:0},
+  {f:"Wie heißt das berühmte Schloss in Potsdam?", a:["Sanssouci","Charlottenburg","Bellevue"], r:0},
+  {f:"In welchem Schloss lebte die Königin Luise?", a:["Schloss Paretz","Schloss Bellevue","Schloss Amalienborg"], r:0},
+  {f:"Wie hieß das Geld, mit dem man vor 1948 einkaufte?", a:["Reichsmark","D-Mark","Taler"], r:0},
+  {f:"Wie geht das Sprichwort weiter? Wer rastet, der ...", a:["rostet","prügelt","backt"], r:0},
+  {f:"Wie geht das Sprichwort weiter? Aller Anfang ist ...", a:["schwer","leicht","schön"], r:0},
+  {f:"Wie hieß die gute Wochentagsregel? Man soll den Tag nicht ...", a:["vor dem Abend loben","vor dem Mittag schlafen","vor dem Abend verpassen"], r:0},
+  {f:"Womit schrieben die Kinder in der Schule früher auf die Tafel?", a:["Mit Kreide","Mit Filzstift","Mit Kugelschreiber"], r:0},
+  {f:"Welches Instrument hat 88 Tasten?", a:["Das Klavier","Das Akkordeon","Die Mundharmonika"], r:0},
+  {f:"Wer sang 'Auf der Reeperbahn nachts um halb eins'?", a:["Hans Albers","Heino","Peter Alexander"], r:0},
+  {f:"Welche Insel in der Ostsee ist berühmt für ihre Kreidefelsen?", a:["Rügen","Usedom","Fehmarn"], r:0},
+  {f:"Womit wusch man die Wäsche früher, ganz ohne Maschine?", a:["Mit Waschbrett und Seife","Mit Dampfbürste","Mit Spülmittel"], r:0},
+  {f:"Womit putzte man früher die Treppen im Haus?", a:["Mit Besen und Schrubber","Mit Staubsauger","Mit Dampfmopp"], r:0},
+  {f:"Was misste man früher mit der Elle?", a:["Stoff","Zucker","Milch"], r:0},
+  {f:"Woraus strickt man warme Socken?", a:["Aus Wolle","Aus Papier","Aus Gummi"], r:0},
+  {f:"Was kocht man in Mecklenburg gerne süß mit Grieß?", a:["Grießbrei","Zuckerkuchen","Kartoffelpuffer"], r:0},
+  {f:"Wie heißt der Nachtisch aus roten Grütze mit viel Sahne?", a:["Rote Grütze","Grüne Soße","Weiße Mousse"], r:0},
+  {f:"Welches Lied singt man am Heiligabend?", a:["Stille Nacht","Kein schöner Land","Die Moritaten"], r:0},
+  {f:"Wie viele Zahlenkarten gibt es beim Skip-Bo? Von 1 bis ...", a:["12","10","20"], r:0},
+  {f:"Was ist ein Skip-Bo-Joker?", a:["Eine Karte, die überall passt","Eine Strafkarte","Eine Karte zum Wegwerfen"], r:0},
+  {f:"Wie viele Karten hat Friedel beim Skip-Bo in ihrem Stapel?", a:["15","30","50"], r:0},
+  {f:"Was macht den Sonntag in Mecklenburg besonders?", a:["Kaffee und Kuchen","Grillen im Schnee","Fernsehen ohne Ende"], r:0},
+  {f:"Wie heißt die größte Stadt in Mecklenburg?", a:["Rostock","Schwerin","Wismar"], r:0},
+  {f:"Was backt die Oma am Sonntag am liebsten?", a:["Einen Kuchen","Eine Suppe","Ein Omelett"], r:0},
+  {f:"Was gehört auf einen echten Sonntagsteller in Brandenburg?", a:["Braten mit Klößen","Nur Brot","Nur Kaffee"], r:0}
+];
+
+/* ---------- Zustand ---------- */
+var vorlesenAn = true;   // Die App spricht sofort von selbst
+var stimme = null;           // SpeechSynthesisVoice oder null
+var stimmeName = "Anna";      // Standard: weiblich (Anna)
+var leseToken = 0;
+var quizIndex = 0, quizPunkte = 0, quizGemacht = 0;
+var quizFragen = [];
+var gedankenIndex = 0;
+
+/* ---------- Hilfen ---------- */
+function $(id){ return document.getElementById(id); }
+function zeige(id){
+  var ansichten = document.querySelectorAll(".ansicht");
+  for(var i=0;i<ansichten.length;i++) ansichten[i].classList.remove("aktiv");
+  $(id).classList.add("aktiv");
+  stoppeSprache();
+  window.scrollTo(0,0);
+  // Automatisch vorlesen: jede Ansicht spricht von selbst (iOS: im Klick aufgerufen)
+  if(vorlesenAn && id !== "menue"){ vorlesenAktuell(true); }
+}
+
+/* ---------- Sprachausgabe (Zwei-Stimmen-Prinzip) ---------- */
+function sprechText(t){
+  return t.replace(/([a-zäöüß0-9])\.([a-zäöüß])/g,"$1 Punkt $2");
+}
+function stimmenHolen(){
+  if(!window.speechSynthesis) return [];
+  var alle = speechSynthesis.getVoices() || [];
+  var gut = [];
+  for(var i=0;i<alle.length;i++){
+    var n = alle[i].name || "";
+    if(/siri/i.test(n)) continue;
+    gut.push(alle[i]);
+  }
+  return gut;
+}
+function waehleStimme(gewuenscht){
+  // gewuenscht: "m" (Janek) oder "f" (Anna). Stimmen werden nach Namen gesucht,
+  // nie pauschal "erste deutsche Stimme" (das war der Vertausch-Bug).
+  var alle = stimmenHolen();
+  var klein = function(v){ return ((v.name||"")+"").toLowerCase(); };
+  var istDe = function(v){ return ((v.lang||"")+"").toLowerCase().indexOf("de") === 0; };
+  var de = alle.filter(istDe);
+  var kandidaten = [];
+  if(gewuenscht === "f"){
+    // Anna: deutsche Stimme mit "anna" im Namen; falls mehrere, die erste.
+    kandidaten = de.filter(function(v){ return klein(v).indexOf("anna") >= 0; });
+    if(!kandidaten.length){ kandidaten = alle.filter(function(v){ return istDe(v) && klein(v).indexOf("anna") >= 0; }); }
+  } else {
+    // Janek: deutsche Stimme mit typisch männlichem Namen (janek, yannick, markus, hans …).
+    // Wichtig: KEIN RÜCKFALL auf "erste deutsche Stimme" – das wäre sonst Anna.
+    var maennlich = ["janek","yannick","jannik","markus","hans","klaus","stefan","conrad","konrad","viktor","jakob","tom"];
+    kandidaten = de.filter(function(v){
+      var n = klein(v);
+      for(var i=0;i<maennlich.length;i++){ if(n.indexOf(maennlich[i]) >= 0) return true; }
+      return false;
+    });
+  }
+  stimme = kandidaten.length ? kandidaten[0] : null;
+  stimmeName = gewuenscht === "f" ? "Anna" : "Janek";
+  try{ localStorage.setItem("fristimme", stimmeName); }catch(e){}
+}
+function liesSegment(text, token){
+  var u = new SpeechSynthesisUtterance(sprechText(text));
+  if(stimme){ u.voice = stimme; u.voiceURI = stimme.voiceURI; u.lang = stimme.lang; }
+  else { u.lang = "de-DE"; }
+  u.rate = 0.85; u.pitch = 0.95;
+  u.onend = function(){
+    if(token === leseToken && vorlesenAn) weiterKette(token);
+  };
+  speechSynthesis.speak(u);
+}
+function leseKnoten(el){
+  // Liefert den vorlesbaren Text: „still"-Teile stehen sichtbar da, werden aber nicht vorgelesen
+  if(!el) return "";
+  if(el.classList && el.classList.contains("still")) return "";
+  if(el.style && el.style.display === "none") return "";
+  var klon = el.cloneNode(true);
+  var stille = klon.querySelectorAll(".still");
+  for(var s=0;s<stille.length;s++){ stille[s].parentNode.removeChild(stille[s]); }
+  return klon.textContent.replace(/\s+/g," ").trim();
+}
+function segmentListe(){
+  // Liefert die Textsegmente der aktiven Ansicht, Karte für Karte von oben nach unten
+  var aktiv = document.querySelector(".ansicht.aktiv");
+  if(!aktiv) return [];
+  var segs = [];
+  var karten = aktiv.querySelectorAll(".karte");
+  for(var i=0;i<karten.length;i++){
+    var k = leseKnoten(karten[i].querySelector(".kicker")); if(k) segs.push(k);
+    var h = leseKnoten(karten[i].querySelector("h2")); if(h) segs.push(h);
+    var absaetze = karten[i].querySelectorAll("p");
+    for(var j=0;j<absaetze.length;j++){
+      var t = leseKnoten(absaetze[j]);
+      if(t) segs.push(t);
+    }
+  }
+  // Quiz: Frage und Antworten vorlesen
+  var fr = aktiv.querySelector(".frage");
+  if(fr) segs.push(fr.textContent);
+  var antw = aktiv.querySelectorAll(".antwort:not(.richtig):not(.falsch)");
+  for(var j2=0;j2<antw.length;j2++) segs.push(antw[j2].textContent);
+  return segs;
+}
+var ketteSegs = [], kettePos = 0;
+function weiterKette(token){
+  if(kettePos < ketteSegs.length){
+    var s = ketteSegs[kettePos++];
+    setTimeout(function(){
+      if(token === leseToken && vorlesenAn) liesSegment(s, token);
+    }, 800);
+  }
+}
+function vorlesenAktuell(direkt){
+  stoppeSprache();
+  if(!window.speechSynthesis) return;
+  var token = ++leseToken;
+  ketteSegs = segmentListe();
+  kettePos = 0;
+  if(direkt && ketteSegs.length){ liesSegment(ketteSegs[kettePos++], token); }
+}
+function stoppeSprache(){
+  leseToken++;
+  if(window.speechSynthesis) speechSynthesis.cancel();
+}
+function toggleVorlesen(){
+  vorlesenAn = !vorlesenAn;
+  var b = $("vorleseknopf");
+  b.textContent = vorlesenAn ? "🔊 Vorlesen: ein" : "🔊 Vorlesen: aus";
+  if(vorlesenAn){ vorlesenAktuell(true); }
+  else { stoppeSprache(); }
+}
+
+/* ---------- Stimmen-Dialog ---------- */
+function stimmDialog(){
+  stoppeSprache();
+  if(window.speechSynthesis && speechSynthesis.onvoiceschanged !== undefined){
+    speechSynthesis.getVoices();
+  }
+  var hinter = document.createElement("div");
+  hinter.className = "dialoghinter";
+  hinter.innerHTML =
+    '<div class="dialog">' +
+    '<h3>🎙 Wer soll vorlesen?</h3>' +
+    '<button class="stimmbtn" data-s="m">Janek (männlich)</button>' +
+    '<button class="stimmbtn" data-s="f">Anna (weiblich)</button>' +
+    '<button class="stimmbtn zu">Schließen</button>' +
+    '</div>';
+  document.body.appendChild(hinter);
+  var wahlKnoepfe = hinter.querySelectorAll(".stimmbtn[data-s]");
+  function markiereStimme(){
+    var janek = stimmeName === "Janek";
+    wahlKnoepfe[0].classList.toggle("gewaehlt", janek);
+    wahlKnoepfe[1].classList.toggle("gewaehlt", !janek);
+    wahlKnoepfe[0].textContent = "Janek (männlich)" + (janek ? " · gewählt" : "");
+    wahlKnoepfe[1].textContent = "Anna (weiblich)" + (janek ? "" : " · gewählt");
+  }
+  markiereStimme();
+  var knoepfe = hinter.querySelectorAll(".stimmbtn");
+  for(var i=0;i<knoepfe.length;i++){
+    knoepfe[i].addEventListener("click", function(){
+      var s = this.getAttribute("data-s");
+      if(!s){ hinter.remove(); return; }
+      waehleStimme(s);
+      markiereStimme();
+      if(!vorlesenAn){ vorlesenAn = true; $("vorleseknopf").textContent = "🔊 Vorlesen: ein"; }
+      stoppeSprache();
+      var token = ++leseToken;
+      liesSegment("Hallo Friedel. Ich bin " + stimmeName + ". Ich lese dir jetzt vor.", token);
+    });
+  }
+}
+
+/* ---------- ARC-Dialog ---------- */
+function arcDialog(){
+  var alt = document.getElementById("arcdialog");
+  if(alt){ alt.remove(); return; }
+  var hinter = document.createElement("div");
+  hinter.className = "dialoghinter";
+  hinter.id = "arcdialog";
+  hinter.innerHTML =
+    '<div class="dialog">' +
+    '<h3>ARC(E)ANA</h3>' +
+    '<p>Entdecken · Entwickeln · Erschaffen<br><br>' +
+    'creative · studio</p>' +
+    '<hr style="border:none;border-top:2px solid var(--gelb);margin:20px 0;">' +
+    '<p>Entwicklerin: Katharina Schütz<br>Potsdam · Germany<br>Stand 24.12.2026</p>' +
+    '<button class="stimmbtn zu">Schließen</button>' +
+    '</div>';
+  document.body.appendChild(hinter);
+  hinter.querySelector(".zu").addEventListener("click", function(e){ e.stopPropagation(); hinter.remove(); });
+  hinter.addEventListener("click", function(e){ if(e.target === hinter) hinter.remove(); });
+}
+
+/* ---------- Ansicht: Gruß ---------- */
+function grussSprechen(){
+  // Sprechen beim App-Start: direkt im Klick-Handler (iOS-Regel)
+  var jetzt = new Date();
+  var h = jetzt.getHours();
+  var gruss = (h < 11) ? "Guten Morgen, Friedel!" : (h < 18) ? "Guten Tag, Friedel!" : "Guten Abend, Friedel!";
+  var abs = tagesAbschnitt(jetzt);
+  stoppeSprache();
+  var token = ++leseToken;
+  liesSegment(gruss + " Schön, dass du da bist. " + abs.text + " Tippe auf eine der grossen Kacheln. Ich helfe dir.", token);
+}
+function gruszAnzeigen(){
+  var jetzt = new Date();
+  var h = jetzt.getHours();
+  var gruss = (h < 11) ? "Guten Morgen, Friedel!" : (h < 18) ? "Guten Tag, Friedel!" : "Guten Abend, Friedel!";
+  var tage = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+  var monate = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  var datum = tage[jetzt.getDay()] + ", der " + jetzt.getDate() + ". " + monate[jetzt.getMonth()] + " " + jetzt.getFullYear();
+  var uhr = (h < 10 ? "0" : "") + h + "." + (jetzt.getMinutes() < 10 ? "0" : "") + jetzt.getMinutes() + " Uhr";
+  var abs = tagesAbschnitt(jetzt);
+  $("grusz").innerHTML =
+    '<div class="karte gross zentriert">' +
+    '<h2>' + gruss + '</h2>' +
+    '<p>Heute ist ' + datum + '.</p>' +
+    '<p>Es ist jetzt ' + uhr + '.</p>' +
+    '<p><b>' + abs.titel + '.</b> ' + abs.text + '</p>' +
+    '</div>' +
+    '<button class="weiter gruen" onclick="zeige(\'menue\')">Zurück zum Menü</button>';
+  zeige("grusz");
+}
+
+/* ---------- Ansicht: Mein Tag ---------- */
+function tagAnzeigen(){
+  var jetzt = new Date();
+  var abs = tagesAbschnitt(jetzt);
+  var v = MITTAG_VORSCHLAEGE[jetzt.getDay()];
+  var tage = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+  var liste = einkaufHolen();
+  var monate = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  var datum = "Heute ist " + tage[jetzt.getDay()] + ", der " + jetzt.getDate() + ". " + monate[jetzt.getMonth()] +
+    ' <span class="still">' + jetzt.getFullYear() + '</span>';
+  var minTag = jetzt.getHours()*60 + jetzt.getMinutes();
+  var vorschlag, vKicker, vTitel;
+  if(minTag < 360){
+    vorschlag = FRUEH_TIPP; vKicker = FRUEH_TIPP.kicker;
+    vTitel = '<h2 class="still" style="font-size:40px; margin:8px 0 18px;">🌙</h2>';
+  } else if(minTag < 600){
+    vorschlag = FRUEHSTUECK; vKicker = "Mein Vorschlag fürs Frühstück";
+    vTitel = '<h2><span class="still">🥚 </span>' + vorschlag.gericht + '</h2>';
+  } else if(minTag < 840){
+    vorschlag = v; vKicker = "Mein Vorschlag fürs Mittagessen";
+    vTitel = '<h2><span class="still">🍳 </span>' + vorschlag.gericht + '</h2>';
+  } else if(minTag < 1050){
+    vorschlag = KAFFEE_KRAENZCHEN; vKicker = "Mein Vorschlag für dein Kaffeekränzchen";
+    vTitel = '<h2 class="still" style="font-size:40px; color:var(--blau); margin:8px 0 18px;">☕ ' + vorschlag.gericht + '</h2>';
+  } else if(minTag < 1200){
+    vorschlag = ABEND_BROT; vKicker = "Mein Vorschlag fürs Abendbrot";
+    vTitel = '<h2 class="still" style="font-size:40px; color:var(--blau); margin:8px 0 18px;">🍞 ' + vorschlag.gericht + '</h2>';
+  } else {
+    vorschlag = SCHLAF_TROPFEN; vKicker = SCHLAF_TROPFEN.kicker;
+    vTitel = '<h2 class="still" style="font-size:40px; margin:8px 0 18px;">🌙</h2>';
+  }
+  var html =
+    '<div class="karte">' +
+    '<div class="kicker">Mein Tag · ' + tage[jetzt.getDay()] + '</div>' +
+    '<h2>' + abs.titel + '</h2>' +
+    '<p>' + datum + '</p>' +
+    '<p>' + abs.text + '</p>' +
+    '</div>' +
+    '<div class="karte">' +
+    '<div class="kicker">' + vKicker + '</div>' +
+    vTitel +
+    '<p>' + vorschlag.tipp + '</p>' +
+    '</div>' +
+    '<div class="karte">' +
+    '<div class="kicker still">Einkaufsliste · immer am Donnerstag, am Freitag wird eingekauft</div>' +
+    '<h2><span class="still">📝 </span>Was brauchst du?</h2>' +
+    '<p>Schau mal nach, was im Kühlschrank ist. Wenn etwas fehlt, tippe es an, dann kommt es auf die Einkaufsliste.</p>' +
+    '</div>' +
+    '<div class="eknos">';
+  for(var i=0;i<EINKAUF_AUSWAHL.length;i++){
+    var wort = EINKAUF_AUSWAHL[i];
+    var drauf = liste.indexOf(wort) >= 0;
+    html += '<button class="eknopf' + (drauf ? ' drauf' : '') + '" data-wort="' + wort + '">' +
+      (drauf ? "✅ " : "▫️ ") + wort + '</button>';
+  }
+  html += '</div>' +
+    '<div class="karte" id="einkauf_uebersicht"></div>';
+  html += '<div class="knopfzeile">' +
+    '<button class="zurueck" onclick="zeige(\'menue\')">Zurück zum Menü</button>' +
+    '<button class="weiter gruen" onclick="listeDialog()">🛒 Liste</button>' +
+    '</div>';
+  $("tag").innerHTML = html;
+  var knoepfe = document.querySelectorAll(".eknopf");
+  for(var k=0;k<knoepfe.length;k++){
+    (function(knopf){
+      knopf.addEventListener("click", function(){ einkaufUmschalten(knopf.getAttribute("data-wort")); });
+    })(knoepfe[k]);
+  }
+  einkaufZeigen();
+  zeige("tag");
+}
+
+/* ---------- Ansicht: Gedanken ---------- */
+function gedankenAnzeigen(){
+  var s = GEDANKEN[gedankenIndex];
+  $("gedanken").innerHTML =
+    '<div class="karte gross zentriert" style="cursor:pointer;" onclick="gedankenWeiter()">' +
+    '<div class="kicker">Ein guter Gedanke für heute</div>' +
+    '<div class="still" style="margin:10px 0;"><svg viewBox="0 0 100 100" width="88" height="88" aria-hidden="true"><g stroke="var(--blau)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="23" y="40" width="54" height="38" rx="6"/><path d="M26 45 L50 62 L74 45"/><path d="M76 16 c-3 -5 -11 -4 -11 2 c0 5 11 10 11 10 c0 0 11 -5 11 -10 c0 -6 -8 -7 -11 -2"/></g></svg></div>' +
+    '<p>' + s + '</p>' +
+    '</div>' +
+    '<div class="knopfzeile">' +
+    '<button class="weiter gruen" onclick="gedankenWeiter()">Noch ein Gedanke</button>' +
+    '<button class="zurueck" onclick="zeige(\'menue\')">Zurück zum Menü</button>' +
+    '</div>';
+  zeige("gedanken");
+}
+function gedankenWeiter(){
+  gedankenIndex = (gedankenIndex + 1) % GEDANKEN.length;
+  gedankenAnzeigen();
+}
+
+/* ---------- Ansicht: Einfache Rezepte ---------- */
+var rezeptIndex = 0;
+function rezeptAnzeigen(){
+  var r = REZEPTE[rezeptIndex % REZEPTE.length];
+  $("rezepte").innerHTML =
+    '<div class="karte" style="cursor:pointer;" onclick="rezeptWeiter()">' +
+    '<div class="kicker still">' + r.kicker + ' · ' + (rezeptIndex % REZEPTE.length + 1) + ' von ' + REZEPTE.length + '</div>' +
+    '<h2>' + r.titel + '</h2>' +
+    '<p>' + r.text + '</p>' +
+    '</div>' +
+    '<div class="knopfzeile">' +
+    '<button class="weiter gruen" onclick="rezeptWeiter()">Nächstes Rezept</button>' +
+    '<button class="zurueck" onclick="zeige(\'menue\')">Zurück zum Menü</button>' +
+    '</div>';
+  zeige("rezepte");
+}
+function rezeptWeiter(){
+  rezeptIndex++;
+  rezeptAnzeigen();
+}
+
+/* ---------- Ansicht: Erinnerungen ---------- */
+var erinnerungIndex = 0;
+function erinnerungAnzeigen(){
+  var e = ERINNERUNGEN[erinnerungIndex % ERINNERUNGEN.length];
+  var nr = (erinnerungIndex % ERINNERUNGEN.length) + 1;
+  $("erinnerungen").innerHTML =
+    '<div class="karte gross" style="cursor:pointer;" onclick="erinnerungKarte()">' +
+    '<div class="kicker still">Weißt du noch? · ' + nr + ' von ' + ERINNERUNGEN.length + '</div>' +
+    '<h2>' + e.frage + '</h2>' +
+    '<p id="erinnerung_antwort" style="display:none; color:var(--gruen); font-weight:bold;">' + e.antwort + '</p>' +
+    '</div>' +
+    '<div class="knopfzeile">' +
+    '<button class="weiter gruen" id="erinnerung_knopf" onclick="erinnerungZeigen()">Zeig es mir</button>' +
+    '<button class="zurueck" onclick="zeige(\'menue\')">Zurück zum Menü</button>' +
+    '</div>';
+  zeige("erinnerungen");
+}
+function erinnerungKarte(){
+  // Ein Tipp auf die Karte: erst die Antwort zeigen, dann die nächste Erinnerung
+  var p = document.getElementById("erinnerung_antwort");
+  if(p && p.style.display === "none"){ erinnerungZeigen(); }
+  else { erinnerungIndex++; erinnerungAnzeigen(); }
+}
+function erinnerungZeigen(){
+  var p = document.getElementById("erinnerung_antwort");
+  p.style.display = "block";
+  var b = document.getElementById("erinnerung_knopf");
+  b.textContent = "Nächste Erinnerung";
+  b.onclick = function(){ erinnerungIndex++; erinnerungAnzeigen(); };
+  stoppeSprache();
+  if(vorlesenAn){
+    var token = ++leseToken;
+    liesSegment(p.textContent, token);
+  }
+}
+
+/* ---------- Ansicht: Skip-Bo-Ecke ---------- */
+var SKIPBO_KARTEN = [
+  {titel:"Das Ziel", text:"Skip-Bo ist ein Spiel für zwei. Wer zuerst seine Karten los ist, gewinnt."},
+  {titel:"Die Karten", text:"Es gibt Zahlenkarten von 1 bis 12. Und es gibt Skip-Bo-Joker. Ein Joker passt überall."},
+  {titel:"Dein Spiel", text:"Du hast 15 Karten in deinem Stapel. Fünf davon hältst du in der Hand."},
+  {titel:"Das Ablegen", text:"Du darfst auf vier Ablagestapel legen. Leg ab, was passt."},
+  {titel:"Dein Zug", text:"Passt eine Karte, legst du sie ab. Dann nimmst du eine neue Karte auf die Hand."},
+  {titel:"Der Tipp", text:"Schau auf die Zahlen und suche die nächste. Wer Skip-Bo spielt, hält den Kopf jung."}
+];
+var skipboIndex = 0;
+function skipboAnzeigen(){
+  var k = SKIPBO_KARTEN[skipboIndex % SKIPBO_KARTEN.length];
+  var nr = (skipboIndex % SKIPBO_KARTEN.length) + 1;
+  $("skipbo").innerHTML =
+    '<div class="karte gross zentriert" style="cursor:pointer;" onclick="skipboWeiter()">' +
+    '<div class="kicker still">Skip-Bo · ' + nr + ' von ' + SKIPBO_KARTEN.length + '</div>' +
+    '<h2>' + k.titel + '</h2>' +
+    '<p>' + k.text + '</p>' +
+    '</div>' +
+    '<div class="knopfzeile">' +
+    '<button class="weiter gruen" onclick="skipboWeiter()">Noch eine Karte</button>' +
+    '<button class="zurueck" onclick="zeige(\'menue\')">Zurück zum Menü</button>' +
+    '</div>';
+  zeige("skipbo");
+}
+function skipboWeiter(){
+  skipboIndex++;
+  skipboAnzeigen();
+}
+
+/* ---------- Ansicht: Quiz ---------- */
+function quizStart(){
+  // Fragen mischen
+  quizFragen = QUIZ.slice();
+  for(var i=quizFragen.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var tmp = quizFragen[i]; quizFragen[i] = quizFragen[j]; quizFragen[j] = tmp;
+  }
+  quizIndex = 0; quizPunkte = 0; quizGemacht = 0;
+  quizFragen = quizFragen.slice(0, 5);   // immer genau fünf Fragen pro Runde
+  quizFrageAnzeigen();
+}
+function quizFrageAnzeigen(){
+  if(quizIndex >= quizFragen.length){ quizErgebnis(); return; }
+  var frage = quizFragen[quizIndex];
+  // Antworten mischen
+  var paare = frage.a.map(function(t, idx){ return {t:t, r:(idx === frage.r)}; });
+  for(var i=paare.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var tmp = paare[i]; paare[i] = paare[j]; paare[j] = tmp;
+  }
+  var html =
+    '<div class="punkte">Frage ' + (quizIndex+1) + ' von ' + quizFragen.length + ' · Punkte: ' + quizPunkte + '</div>' +
+    '<div class="fragekasten">' +
+    '<div class="nr">Quiz aus deiner Welt</div>' +
+    '<div class="frage">' + frage.f + '</div>';
+  for(var k=0;k<paare.length;k++){
+    html += '<button class="antwort" onclick="quizAntwort(this, ' + paare[k].r + ')">' + paare[k].t + '</button>';
+  }
+  html += '</div>' +
+    '<button class="zurueck" onclick="zeige(\'menue\')">Zurück zum Menü</button>';
+  $("quiz").innerHTML = html;
+  zeige("quiz");
+}
+function richtigSignal(){
+  // Freundliches Klingel-Signal bei richtiger Antwort
+  try{
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if(!Ctx) return;
+    var ctx = new Ctx();
+    var toene = [[523.25, 0.00], [659.25, 0.13], [783.99, 0.26]];
+    for(var i=0;i<toene.length;i++){
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.value = toene[i][0];
+      var t0 = ctx.currentTime + toene[i][1];
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.30);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t0); o.stop(t0 + 0.35);
+    }
+  }catch(e){}
+}
+function quizNaechste(){
+  quizIndex++;
+  quizFrageAnzeigen();
+}
+function quizAntwort(knopf, richtig){
+  var kasten = document.querySelector("#quiz .fragekasten");
+  var knoepfe = kasten.querySelectorAll(".antwort");
+  if(richtig){
+    knopf.classList.add("richtig");
+    for(var i=0;i<knoepfe.length;i++) knoepfe[i].disabled = true;
+    quizPunkte++; quizGemacht++;
+    var lob = ["Sehr gut!","Genau richtig!","Wunderbar, Friedel!","Das war spitze!","Bravo!"][Math.floor(Math.random()*5)];
+    richtigSignal();
+    stoppeSprache();
+    var token = leseToken;
+    ketteSegs = []; kettePos = 0;   // alte Antwortkette stoppen, damit nichts mehr nachgesprochen wird
+    if(vorlesenAn){
+      setTimeout(function(){ if(token === leseToken && vorlesenAn) liesSegment(lob + " Weiter geht es.", token); }, 50);
+    }
+    // Nach fünf Sekunden kommt von selbst die nächste Frage
+    setTimeout(function(){ if(token === leseToken) quizNaechste(); }, 5000);
+    // Kompakte Knopfzeile: links Bravo, Mitte nächste Frage, rechts Menü.
+    // Auch ein Tipp auf den Fragekasten bringt die nächste Frage.
+    kasten.style.cursor = "pointer";
+    kasten.onclick = quizNaechste;
+    var zeile = document.createElement("div");
+    zeile.className = "knopfzeile";
+    var bravo = document.createElement("div");
+    bravo.className = "ergebnis";
+    bravo.style.cssText = "flex:1; margin:0; align-self:center; color:var(--gruen);";
+    bravo.textContent = "✅ " + lob;
+    var naechster = document.createElement("button");
+    naechster.className = "weiter gruen";
+    naechster.style.flex = "1.3";
+    naechster.textContent = "Nächste Frage";
+    naechster.onclick = quizNaechste;
+    var zurueck = document.createElement("button");
+    zurueck.className = "zurueck";
+    zurueck.style.flex = "1";
+    zurueck.textContent = "Menü";
+    zurueck.onclick = function(){ zeige("menue"); };
+    zeile.appendChild(bravo);
+    zeile.appendChild(naechster);
+    zeile.appendChild(zurueck);
+    kasten.appendChild(zeile);
+  } else {
+    knopf.classList.add("falsch");
+    knopf.disabled = true;
+    if(vorlesenAn){
+      stoppeSprache();
+      var token2 = leseToken;
+      setTimeout(function(){ if(token2 === leseToken && vorlesenAn) liesSegment("Schade. Versuch es noch einmal. Vielleicht eine andere Antwort.", token2); }, 50);
+    }
+  }
+}
+function quizErgebnis(){
+  var heute = new Date();
+  var monateZ = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  var zertifikatDatum = heute.getDate() + ". " + monateZ[heute.getMonth()] + " " + heute.getFullYear();
+  var note = quizPunkte === quizFragen.length ? "Du bist ungeschlagen. Ein voller Erfolg. Herzlichen Glückwunsch." :
+             quizPunkte >= quizFragen.length * 0.75 ? "Ein herrliches Ergebnis, Friedel. Herzlichen Glückwunsch." :
+             quizPunkte >= quizFragen.length / 2 ? "Gut gemacht, Friedel! Mehr als die Hälfte. Herzlichen Glückwunsch." :
+             "Ein guter Anfang, Friedel. Beim nächsten Mal klappt noch mehr!";
+  $("quiz").innerHTML =
+    '<div class="karte gross zentriert">' +
+    '<div class="kicker">Dein Ergebnis</div>' +
+    '<h2><span class="still">🌟 </span>Das Zertifikat</h2>' +
+    '<p>Friedel, du hast <b>' + quizPunkte + '</b> von ' + quizFragen.length + ' Fragen richtig beantwortet.</p>' +
+    '<p>' + note + '</p>' +
+    '<div style="display:flex; align-items:center; gap:24px; margin-top:10px;">' +
+    '<p style="margin:0;">Potsdam, den ' + zertifikatDatum + '</p>' +
+    '<div class="still" style="margin-left:auto; flex-shrink:0;">' +
+    '<div style="border:5px double var(--gelb); border-radius:50%; width:118px; height:118px;' +
+    ' padding-top:8px; color:#8a7a4e; line-height:1.25;">' +
+    '<div style="font-size:28px;">🎓</div>' +
+    '<div style="font-size:14px; letter-spacing:2px;">ARC(E)ANA</div>' +
+    '<div style="font-size:10px; letter-spacing:1px; margin-top:3px;">Entdecken · Entwickeln ·<br>Erschaffen</div>' +
+    '</div>' +
+    '</div>' +
+    '</div>' +
+    '</div>' +
+    '<div class="knopfzeile">' +
+    '<button class="weiter gruen" onclick="quizStart()">Noch einmal spielen</button>' +
+    '<button class="zurueck" onclick="zeige(\'menue\')">Zurück zum Menü</button>' +
+    '</div>';
+  zeige("quiz");
+}
+
+/* ---------- Start ---------- */
+function zuStart(){
+  // Zurück aufs Cover (Startseite)
+  stoppeSprache();
+  $("deck").style.display = "flex";
+}
+function appStart(){
+  $("deck").style.display = "none";
+  $("kopf").style.display = "flex";
+  $("baendel").style.display = "block";
+  $("arcknopf").style.display = "block";
+  zeige("menue");
+  grussSprechen();
+}
+$("startknopf").addEventListener("click", function(e){ e.stopPropagation(); appStart(); });
+$("deck").addEventListener("click", appStart);
+$("vorleseknopf").addEventListener("click", toggleVorlesen);
+$("stimmeknopf").addEventListener("click", stimmDialog);
+$("menueknopf").addEventListener("click", function(){ zeige("menue"); });
+$("arcknopf").addEventListener("click", function(e){ e.stopPropagation(); arcDialog(); });
+$("baendel").addEventListener("click", arcDialog);
+
+var kacheln = document.querySelectorAll(".kachel");
+for(var i=0;i<kacheln.length;i++){
+  (function(k){
+    k.addEventListener("click", function(){
+      var ziel = k.getAttribute("data-ziel");
+      if(ziel === "grusz") gruszAnzeigen();
+      else if(ziel === "tag") tagAnzeigen();
+      else if(ziel === "quiz") quizStart();
+      else if(ziel === "erinnerungen") erinnerungAnzeigen();
+      else if(ziel === "rezepte") rezeptAnzeigen();
+      else if(ziel === "gedanken") gedankenAnzeigen();
+      else if(ziel === "skipbo") skipboAnzeigen();
+      else zeige(ziel);
+    });
+  })(kacheln[i]);
+}
+
+/* Stimme beim Laden: Standard männlich, Best-Effort-Wiederherstellung */
+try{
+  var gespeichert = localStorage.getItem("fristimme");
+  if(gespeichert === "Janek") waehleStimme("m"); else waehleStimme("f");
+}catch(e){ waehleStimme("f"); }
+if(window.speechSynthesis && speechSynthesis.onvoiceschanged !== undefined){
+  speechSynthesis.onvoiceschanged = function(){
+    waehleStimme(stimmeName === "Anna" ? "f" : "m");
+  };
+}
+</script>
+</body>
+</html>
